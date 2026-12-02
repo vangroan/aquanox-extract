@@ -93,7 +93,7 @@ fn extract_copyright(reader: &mut ByteCursor) -> Result<()> {
         let bytes = &buf[COPYRIGHT_1_LEN..COPYRIGHT_1_LEN + COPYRIGHT_2_LEN];
 
         // Check whether any of the characters, except the last one, is null.
-        if bytes[0..COPYRIGHT_2_LEN - 1].iter().any(|b| *b == NULL_BYTE) {
+        if bytes[0..COPYRIGHT_2_LEN - 1].contains(&NULL_BYTE) {
             "".into()
         } else {
             CStr::from_bytes_with_nul(&buf[COPYRIGHT_1_LEN..COPYRIGHT_1_LEN + COPYRIGHT_2_LEN])?.to_string_lossy()
@@ -124,7 +124,7 @@ fn extract_file_headers(reader: &mut ByteCursor, revision: usize, file_count: us
         reader.read_exact(buf)?;
         let file_size = reader.read_u32::<LittleEndian>()?;
 
-        let (file_size, file_name) = decrypt.decrypt(index, &buf, file_size, offset)?;
+        let (file_size, file_name) = decrypt.decrypt(index, buf, file_size, offset)?;
 
         file_headers.push(FileInfo {
             offset,

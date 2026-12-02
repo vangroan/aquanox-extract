@@ -69,8 +69,7 @@ impl Decrypter {
                 _ => unreachable!("unsupported revision"),
             };
 
-            for x in 0..FILE_NAME_LEN {
-                let c = file_name_cipher[x];
+            for (x, &c) in file_name_cipher.iter().take(FILE_NAME_LEN).enumerate() {
                 if c == NULL_BYTE {
                     name_bytes.push(NULL_BYTE);
                     break;
@@ -79,7 +78,7 @@ impl Decrypter {
                 let j = (i.wrapping_add(x as u32)) & (KEY_LENGTH - 1); // (i - x) & (0x40 - 1)
                 let k: u8 = KEY_2[j as usize];
 
-                name_bytes.push((c as u8).wrapping_sub(k)); // c - k
+                name_bytes.push(c.wrapping_sub(k)); // c - k
             }
 
             let name_str = CStr::from_bytes_with_nul(&name_bytes)?;
