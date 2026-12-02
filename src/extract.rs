@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use byteorder::{LittleEndian, ReadBytesExt};
-use log::{debug, trace};
+use log::{debug, trace, warn};
 
 use crate::constants::*;
 use crate::dencrypt::Decrypter;
@@ -154,6 +154,10 @@ fn write_files(reader: &mut ByteCursor, file_headers: &[FileInfo]) -> Result<()>
 
         if let Some(parent_path) = out_path.parent() {
             std::fs::create_dir_all(parent_path)?;
+        }
+
+        if out_path.exists() {
+            warn!("Overwriting existing file: {}", out_path.display());
         }
 
         let mut asset_file = std::fs::File::create(out_path)?;
