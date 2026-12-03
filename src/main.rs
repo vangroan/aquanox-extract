@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -6,7 +7,7 @@ use std::time::Instant;
 extern crate anyhow;
 use clap::Parser;
 use env_logger::Env;
-use log::{info, trace};
+use log::{debug, info, trace};
 
 mod constants;
 mod dencrypt;
@@ -23,7 +24,7 @@ use crate::constants::*;
 #[derive(Parser)]
 #[command(version, verbatim_doc_comment)]
 struct Cli {
-    /// Directories to search recursively for PAK files.
+    /// PAK files to extract, or directories to search recursively for PAK files.
     #[arg(required = true)]
     paths: Vec<PathBuf>,
 
@@ -45,10 +46,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut pak_paths = Vec::new();
     for path in &cli.paths {
-        walk_pak_files(path, &mut pak_paths)?;
+        collect_pak_files(path, &mut pak_paths)?;
     }
 
-    for pak_path in pak_paths {
+    for pak_path in dedup_pak_files(pak_paths)? {
         extract::extract_pak(pak_path, &cli.out_dir)?;
     }
 
@@ -57,6 +58,41 @@ fn main() -> Result<(), Box<dyn Error>> {
     info!("Done.");
 
     Ok(())
+}
+
+/// Collect the PAK files that the given input path points to.
+///
+/// A file path is collected as is, regardless of its extension.
+/// A directory path is walked for files with the PAK extension.
+fn collect_pak_files(path: &Path, out: &mut Vec<PathBuf>) -> anyhow::Result<()> {
+    if path.is_file() {
+        info!("Found {}", path.display());
+        out.push(path.to_owned());
+        Ok(())
+    } else if path.is_dir() {
+        walk_pak_files(path, out)
+    } else {
+        Err(anyhow!("Path is not a file or directory: {}", path.display()))
+    }
+}
+
+/// Remove PAK paths that point to a file that was already collected.
+///
+/// Paths are compared in canonical form, so different spellings of the
+/// same file are detected. The order of first occurrence is kept.
+fn dedup_pak_files(paths: Vec<PathBuf>) -> anyhow::Result<Vec<PathBuf>> {
+    let mut seen = HashSet::new();
+    let mut unique = Vec::with_capacity(paths.len());
+
+    for path in paths {
+        if seen.insert(path.canonicalize()?) {
+            unique.push(path);
+        } else {
+            debug!("Skipping duplicate {}", path.display());
+        }
+    }
+
+    Ok(unique)
 }
 
 /// Walk the given directory's children, and collect every

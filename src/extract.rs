@@ -68,10 +68,12 @@ pub fn extract_pak<P: AsRef<Path>>(pak_path: P, out_dir: &Path) -> Result<()> {
 }
 
 fn check_file_header(reader: &mut ByteCursor, pak_bytes: &[u8]) -> Result<()> {
-    let file_header = &pak_bytes[0..PAK_HEADER.len()];
-    trace!("file header: {:X?}", file_header);
+    trace!(
+        "file header: {:X?}",
+        &pak_bytes[..PAK_HEADER.len().min(pak_bytes.len())]
+    );
 
-    if file_header != PAK_HEADER {
+    if !pak_bytes.starts_with(PAK_HEADER) {
         return Err(anyhow!("File header does not match 'MASSIVEFILE\0'"));
     }
 

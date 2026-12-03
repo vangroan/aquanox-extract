@@ -45,3 +45,6 @@ dat/
 pak/
 out/
 out2/
+
+# Binary files
+*.exe

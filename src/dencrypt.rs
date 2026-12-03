@@ -84,9 +84,7 @@ impl Decrypter {
             let name_str = CStr::from_bytes_with_nul(&name_bytes)?;
             trace!(
                 "[{}:{:08X}] Decrypted filename: {:?}",
-                file_index,
-                byte_offset,
-                name_str
+                file_index, byte_offset, name_str
             );
 
             name_str.to_str()?.to_owned()
