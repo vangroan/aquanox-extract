@@ -1,12 +1,6 @@
 //! File format constants.
 #![allow(dead_code)]
 
-/// Data folder for Aquanox
-pub const AQUANOX_DATA_PATH: &str = "dat";
-
-/// Data folder for Aquanox 2
-pub const AQUANOX2_DATA_PATH: &str = "pak";
-
 /// Default output directory
 pub const OUT_DIR: &str = "out";
 

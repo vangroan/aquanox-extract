@@ -22,7 +22,7 @@ struct FileInfo {
     size: usize,
 }
 
-pub fn extract_pak<P: AsRef<Path>>(pak_path: P) -> Result<()> {
+pub fn extract_pak<P: AsRef<Path>>(pak_path: P, out_dir: &Path) -> Result<()> {
     let pak_path = pak_path.as_ref();
     debug!("extracting {:?}", pak_path.display());
 
@@ -62,7 +62,7 @@ pub fn extract_pak<P: AsRef<Path>>(pak_path: P) -> Result<()> {
     let file_headers = extract_file_headers(&mut reader, revision, file_count)?;
     debug_assert_eq!(file_count, file_headers.len());
 
-    write_files(&mut reader, &file_headers)?;
+    write_files(&mut reader, &file_headers, out_dir)?;
 
     Ok(())
 }
@@ -136,10 +136,8 @@ fn extract_file_headers(reader: &mut ByteCursor, revision: usize, file_count: us
     Ok(file_headers)
 }
 
-fn write_files(reader: &mut ByteCursor, file_headers: &[FileInfo]) -> Result<()> {
+fn write_files(reader: &mut ByteCursor, file_headers: &[FileInfo], out_dir: &Path) -> Result<()> {
     let mut buf = Vec::<u8>::new();
-    let mut root = std::env::current_dir()?;
-    root.push(OUT_DIR);
 
     for header in file_headers {
         debug!("{:08X} {}", header.offset, header.name);
@@ -149,8 +147,7 @@ fn write_files(reader: &mut ByteCursor, file_headers: &[FileInfo]) -> Result<()>
 
         // debug!("File Bytes: {:X?}", buf);
 
-        let mut out_path = root.clone();
-        out_path.push(&header.name);
+        let out_path = out_dir.join(&header.name);
 
         if let Some(parent_path) = out_path.parent() {
             std::fs::create_dir_all(parent_path)?;
